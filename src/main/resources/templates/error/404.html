@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/header :: head}"></head>
+<body>
+<nav th:replace="~{layout/header :: navbar}"></nav>
+
+<div class="container mt-5">
+    <div class="text-center py-5">
+        <i class="bi bi-emoji-frown" style="font-size:5rem;color:#adb5bd;"></i>
+        <h1 class="display-1 fw-bold text-muted mt-3">404</h1>
+        <h4 class="text-muted mb-3">页面未找到</h4>
+        <p class="text-muted mb-4">您访问的页面不存在或已被移除</p>
+        <a th:href="@{/}" class="btn btn-primary btn-lg px-4">
+            <i class="bi bi-house-door"></i> 返回首页
+        </a>
+    </div>
+</div>
+
+<footer th:replace="~{layout/footer :: footer}"></footer>
+</body>
+</html>

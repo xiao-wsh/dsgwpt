@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/header :: head}"></head>
+<body>
+<nav th:replace="~{layout/header :: navbar}"></nav>
+
+<div class="container mt-4">
+    <h4 class="mb-4"><i class="bi bi-box-seam"></i> 我的订单</h4>
+
+    <div id="orderList"></div>
+
+    <!-- Empty State -->
+    <div id="emptyOrders" class="empty-state" style="display:none;">
+        <i class="bi bi-receipt"></i>
+        <h5>还没有订单</h5>
+        <p>快去下单吧</p>
+        <a th:href="@{/}" class="btn btn-primary mt-2">去购物</a>
+    </div>
+
+    <!-- Pagination -->
+    <nav id="orderPagination" class="mt-4" style="display:none;"></nav>
+</div>
+
+<footer th:replace="~{layout/footer :: footer}"></footer>
+
+<script>
+    let currentPage = 0;
+
+    async function loadOrders(page = 0) {
+        if (!isLoggedIn()) {
+            window.location.href = '/login';
+            return;
+        }
+        currentPage = page;
+        try {
+            const result = await api.get('/api/v1/orders?page=' + page + '&size=10');
+            const pageData = result.data;
+            const orders = pageData.content;
+            const container = document.getElementById('orderList');
+            const empty = document.getElementById('emptyOrders');
+            const pagination = document.getElementById('orderPagination');
+
+            if (!orders || orders.length === 0) {
+                empty.style.display = 'block';
+                container.innerHTML = '';
+                pagination.style.display = 'none';
+                return;
+            }
+
+            empty.style.display = 'none';
+            pagination.style.display = 'block';
+
+            let html = '';
+            orders.forEach(order => {
+                const statusClass = 'badge-status-' + order.status;
+                const statusMap = {PENDING:'待支付', PAID:'已支付', SHIPPED:'已发货', COMPLETED:'已完成', CANCELLED:'已取消'};
+                html += '<div class="card border-0 rounded-4 shadow-sm mb-3">';
+                html += '<div class="card-header bg-white d-flex justify-content-between align-items-center">';
+                html += '<div><small class="text-muted">订单号: </small><strong>' + order.orderNo + '</strong>';
+                html += ' <small class="text-muted ms-3">' + new Date(order.createdAt).toLocaleString() + '</small></div>';
+                html += '<span class="badge ' + statusClass + '">' + (statusMap[order.status] || order.status) + '</span>';
+                html += '</div>';
+                html += '<div class="card-body">';
+                if (order.items) {
+                    order.items.forEach(item => {
+                        html += '<div class="d-flex justify-content-between align-items-center mb-2">';
+                        html += '<div><strong>' + item.productName + '</strong>';
+                        html += '<br><small class="text-muted">x' + item.quantity + '</small></div>';
+                        html += '<span class="price">' + item.subtotal.toFixed(2) + '</span>';
+                        html += '</div>';
+                    });
+                }
+                html += '<hr>';
+                html += '<div class="d-flex justify-content-between align-items-center">';
+                html += '<small class="text-muted">收货人: ' + (order.receiverName || '-') + ' ' + (order.receiverPhone || '') + '</small>';
+                html += '<div><span class="text-muted">合计: </span><span class="price" style="font-size:1.2rem;">' + order.totalAmount.toFixed(2) + '</span></div>';
+                html += '</div>';
+                html += '</div></div>';
+            });
+
+            container.innerHTML = html;
+
+            // Build pagination
+            let pageHtml = '<ul class="pagination justify-content-center">';
+            pageHtml += '<li class="page-item' + (pageData.page === 0 ? ' disabled' : '') + '">'
+                + '<a class="page-link" href="#" onclick="loadOrders(' + (pageData.page - 1) + ');return false;">上一页</a></li>';
+            for (let i = 0; i < pageData.totalPages; i++) {
+                pageHtml += '<li class="page-item' + (i === pageData.page ? ' active' : '') + '">'
+                    + '<a class="page-link" href="#" onclick="loadOrders(' + i + ');return false;">' + (i + 1) + '</a></li>';
+            }
+            pageHtml += '<li class="page-item' + (pageData.page + 1 >= pageData.totalPages ? ' disabled' : '') + '">'
+                + '<a class="page-link" href="#" onclick="loadOrders(' + (pageData.page + 1) + ');return false;">下一页</a></li>';
+            pageHtml += '</ul>';
+            pagination.innerHTML = pageHtml;
+        } catch (e) {
+            showToast(e.message, 'danger');
+        }
+    }
+
+    loadOrders();
+</script>
+</body>
+</html>

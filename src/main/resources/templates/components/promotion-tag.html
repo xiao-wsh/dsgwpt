@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<!--
+  促销标签组件（子组件）
+  父组件通过 th:replace 传值：
+    th:replace="~{components/promotion-tag :: promoTag(type='限时特价', discount='8折', label='限时优惠')}"
+  参数：
+    type     - 促销类型，影响标签颜色（限时特价→红色，满减→橙色，秒杀→紫红，新人→绿色）
+    discount - 折扣文字，如 "8折" / "满200减30"
+    label    - 标签显示文字
+-->
+<span th:fragment="promoTag(type, discount, label)"
+      class="promo-tag"
+      th:classappend="'promo-' + ${type}"
+      th:attr="data-type=${type},data-discount=${discount}"
+      style="display:inline-flex;align-items:center;gap:4px;">
+    <i class="bi"
+       th:classappend="${type == '秒杀'} ? 'bi-lightning-charge-fill' : 'bi-tag-fill'"></i>
+    <span th:text="${label}"></span>
+</span>
+</html>

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/header :: head}"></head>
+<body>
+<nav th:replace="~{layout/header :: navbar}"></nav>
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 text-center">
+            <div class="card border-0 rounded-4 shadow-sm p-5">
+                <i class="bi bi-check-circle-fill text-success" style="font-size:5rem;"></i>
+                <h3 class="fw-bold mt-3">下单成功！</h3>
+                <p class="text-muted">感谢您的购买，我们将尽快为您发货</p>
+
+                <div class="bg-light rounded-3 p-3 my-4">
+                    <small class="text-muted">订单号</small>
+                    <h5 class="fw-bold text-primary mb-0" th:text="${orderNo}"></h5>
+                </div>
+
+                <div class="d-flex gap-3 justify-content-center">
+                    <a th:href="@{/orders}" class="btn btn-primary px-4">
+                        <i class="bi bi-box-seam"></i> 查看订单
+                    </a>
+                    <a th:href="@{/}" class="btn btn-outline-primary px-4">
+                        <i class="bi bi-shop"></i> 继续购物
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{layout/footer :: footer}"></footer>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        if (typeof updateNavUI === 'function') updateNavUI();
+    });
+</script>
+</body>
+</html>

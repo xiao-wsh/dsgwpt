@@ -1,0 +1,18 @@
+<div th:fragment="footer">
+    <footer class="bg-light mt-5 py-4 border-top">
+        <div class="container text-center text-muted">
+            <p class="mb-1">&copy; 2026 小魏商城 — 品质生活，从这里开始</p>
+            <p class="mb-0 small">
+                <span>7×24 客服热线：400-800-8888</span> &nbsp;|&nbsp;
+                <span>正品保障 · 极速退款 · 全国包邮</span>
+            </p>
+        </div>
+    </footer>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:src="@{/js/request.js}"></script>
+    <script th:src="@{/js/common.js}"></script>
+    <!-- Vue 3 + Pinia（Pinia 购物车全局状态，jsdelivr CDN） -->
+    <script src="https://cdn.jsdelivr.net/npm/vue@3.4.27/dist/vue.global.prod.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/pinia@2.1.7/dist/pinia.iife.prod.js"></script>
+    <script th:src="@{/js/cart-store.js}"></script>
+</div>

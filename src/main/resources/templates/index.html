@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/header :: head}"></head>
+<body>
+<nav th:replace="~{layout/header :: navbar}"></nav>
+
+<div class="container mt-4">
+    <!-- Hero Banner (首次访问无筛选时展示) -->
+    <div class="hero-section text-center" id="heroBanner">
+        <h2 class="fw-bold mb-2"><i class="bi bi-stars"></i> 品质生活，从这里开始</h2>
+        <p class="mb-0 opacity-75">精选好物 · 正品保障 · 极速发货 · 无忧售后</p>
+    </div>
+
+    <!-- 筛选提示 -->
+    <div id="filterInfo" class="alert alert-info border-0 rounded-3 mb-4" style="display:none;">
+        <i class="bi bi-info-circle"></i>
+        <span id="filterText"></span>
+        <a href="#" class="ms-3 btn btn-sm btn-outline-primary" onclick="clearFilters();return false;">清除筛选</a>
+    </div>
+
+    <!-- 加载中 -->
+    <div id="loadingSpinner" class="text-center py-5" style="display:none;">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">加载中...</span>
+        </div>
+        <p class="text-muted mt-2">正在加载商品...</p>
+    </div>
+
+    <!-- 商品网格 -->
+    <div class="row g-4" id="productGrid"></div>
+
+    <!-- 空状态 -->
+    <div id="emptyState" class="empty-state" style="display:none;">
+        <i class="bi bi-inbox"></i>
+        <h5>暂无商品</h5>
+        <p id="emptyText"></p>
+        <a href="#" class="btn btn-primary mt-2" onclick="clearFilters();return false;">返回首页</a>
+    </div>
+
+    <!-- 分页 -->
+    <nav id="paginationNav" class="mt-4" style="display:none;">
+        <ul class="pagination justify-content-center" id="paginationUl"></ul>
+    </nav>
+</div>
+
+<footer th:replace="~{layout/footer :: footer}"></footer>
+
+<script>
+    // ============ 状态 ============
+    var currentPage = 0;
+    var currentKeyword = '';
+    var currentCategory = '';
+    var pageSize = 12;
+    var totalPages = 0;
+
+    // 颜色列表（商品卡片渐变背景）
+    var COLORS = [
+        ['#a18cd1', '#fbc2eb'],
+        ['#f093fb', '#f5576c'],
+        ['#667eea', '#764ba2'],
+        ['#4facfe', '#00f2fe'],
+        ['#43e97b', '#38f9d7'],
+        ['#fa709a', '#fee140']
+    ];
+
+    // ============ 加载商品 ============
+
+    function loadProducts(page, keyword, category) {
+        showLoading(true);
+
+        // 每次翻页/筛选都发送一次独立请求
+        request.page('/api/v1/products', page, pageSize, {
+            keyword: keyword || '',
+            category: category || ''
+        }).then(function (data) {
+            currentPage = data.page;
+            totalPages = data.totalPages;
+            renderProducts(data.content);
+            renderPagination(data.page, data.totalPages);
+            updateUIState(keyword, category, data.totalElements);
+        }).catch(function (err) {
+            showToast(err.message || '加载失败', 'danger');
+            document.getElementById('productGrid').innerHTML = '';
+        }).finally(function () {
+            showLoading(false);
+        });
+    }
+
+    // ============ 渲染 ============
+
+    function renderProducts(products) {
+        var grid = document.getElementById('productGrid');
+        var empty = document.getElementById('emptyState');
+        var pagination = document.getElementById('paginationNav');
+
+        if (!products || products.length === 0) {
+            grid.innerHTML = '';
+            empty.style.display = 'block';
+            pagination.style.display = 'none';
+            document.getElementById('emptyText').textContent =
+                currentKeyword ? '未找到与 "' + currentKeyword + '" 相关的商品' : '暂无商品上架';
+            return;
+        }
+
+        empty.style.display = 'none';
+        pagination.style.display = '';
+
+        var html = '';
+        products.forEach(function (p, i) {
+            var color = COLORS[i % COLORS.length];
+            var bg = 'background: linear-gradient(135deg, ' + color[0] + ' 0%, ' + color[1] + ' 100%);';
+            html += '<div class="col-6 col-md-4 col-lg-3">'
+                + '<a href="/products/' + p.id + '" class="text-decoration-none">'
+                + '<div class="card product-card">'
+                + '<div class="card-img-top d-flex align-items-center justify-content-center"'
+                + ' style="' + bg + ' height: 180px;">'
+                + '<i class="bi bi-box-seam" style="font-size: 3rem;"></i>'
+                + '</div>'
+                + '<div class="card-body">'
+                + '<h6 class="card-title text-dark text-truncate">' + escapeHtml(p.name) + '</h6>'
+                + '<span class="category-badge mb-2">' + escapeHtml(p.category || '') + '</span>'
+                + '<div class="d-flex justify-content-between align-items-center mt-2">'
+                + '<span class="price">' + formatPrice(p.price) + '</span>'
+                + '<small class="text-muted">库存:' + p.stock + '</small>'
+                + '</div></div></div></a></div>';
+        });
+        grid.innerHTML = html;
+    }
+
+    function renderPagination(page, total) {
+        var ul = document.getElementById('paginationUl');
+        if (total <= 1) {
+            document.getElementById('paginationNav').style.display = 'none';
+            return;
+        }
+        document.getElementById('paginationNav').style.display = '';
+
+        var html = '';
+        // 上一页
+        html += '<li class="page-item' + (page === 0 ? ' disabled' : '') + '">'
+            + '<a class="page-link" href="#" onclick="goPage(' + (page - 1) + ');return false;">上一页</a></li>';
+
+        // 页码（显示最多 7 个）
+        var start = Math.max(0, page - 3);
+        var end = Math.min(total - 1, page + 3);
+        if (start > 0) {
+            html += '<li class="page-item"><a class="page-link" href="#" onclick="goPage(0);return false;">1</a></li>';
+            if (start > 1) html += '<li class="page-item disabled"><span class="page-link">...</span></li>';
+        }
+        for (var i = start; i <= end; i++) {
+            html += '<li class="page-item' + (i === page ? ' active' : '') + '">'
+                + '<a class="page-link" href="#" onclick="goPage(' + i + ');return false;">' + (i + 1) + '</a></li>';
+        }
+        if (end < total - 1) {
+            if (end < total - 2) html += '<li class="page-item disabled"><span class="page-link">...</span></li>';
+            html += '<li class="page-item"><a class="page-link" href="#" onclick="goPage(' + (total - 1) + ');return false;">' + total + '</a></li>';
+        }
+
+        // 下一页
+        html += '<li class="page-item' + (page + 1 >= total ? ' disabled' : '') + '">'
+            + '<a class="page-link" href="#" onclick="goPage(' + (page + 1) + ');return false;">下一页</a></li>';
+
+        ul.innerHTML = html;
+    }
+
+    function updateUIState(keyword, category, total) {
+        var banner = document.getElementById('heroBanner');
+        var info = document.getElementById('filterInfo');
+        var text = document.getElementById('filterText');
+
+        if (keyword || category) {
+            banner.style.display = 'none';
+            info.style.display = '';
+            var parts = [];
+            if (keyword) parts.push('搜索 "<strong>' + escapeHtml(keyword) + '</strong>"');
+            if (category) parts.push('分类: <strong>' + escapeHtml(category) + '</strong>');
+            text.innerHTML = parts.join('，') + ' （共 ' + total + ' 件）';
+        } else {
+            banner.style.display = '';
+            info.style.display = 'none';
+        }
+    }
+
+    function showLoading(show) {
+        document.getElementById('loadingSpinner').style.display = show ? 'block' : 'none';
+        if (show) {
+            document.getElementById('productGrid').innerHTML = '';
+        }
+    }
+
+    // ============ 交互 ============
+
+    function goPage(page) {
+        if (page < 0 || page >= totalPages) return;
+        // 每次翻页发送一次独立请求
+        loadProducts(page, currentKeyword, currentCategory);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function clearFilters() {
+        currentKeyword = '';
+        currentCategory = '';
+        // 清空搜索框
+        var searchInput = document.querySelector('input[name="keyword"]');
+        if (searchInput) searchInput.value = '';
+        // 修改 URL 但不刷新
+        if (window.history) window.history.replaceState(null, '', '/');
+        loadProducts(0, '', '');
+    }
+
+    // ============ 分类筛选（导航栏下拉菜单） ============
+
+    // 点击分类时通过 URL 参数触发筛选
+    document.addEventListener('click', function (e) {
+        var link = e.target.closest('.dropdown-item');
+        if (!link) return;
+        var href = link.getAttribute('href');
+        if (!href || !href.includes('category=')) return;
+
+        e.preventDefault();
+        var match = href.match(/category=([^&]*)/);
+        if (match) {
+            currentCategory = decodeURIComponent(match[1]);
+            currentKeyword = '';
+            loadProducts(0, '', currentCategory);
+            if (window.history) window.history.replaceState(null, '', '/?category=' + encodeURIComponent(currentCategory));
+        }
+    });
+
+    // ============ 搜索（拦截表单提交） ============
+
+    document.addEventListener('submit', function (e) {
+        var form = e.target.closest('form[action="/"]');
+        if (!form) return;
+        e.preventDefault();
+        var input = form.querySelector('input[name="keyword"]');
+        currentKeyword = input ? input.value.trim() : '';
+        currentCategory = '';
+        loadProducts(0, currentKeyword, '');
+        if (window.history) window.history.replaceState(null, '', '/?keyword=' + encodeURIComponent(currentKeyword));
+    });
+
+    // ============ 工具函数 ============
+
+    function formatPrice(val) {
+        var num = parseFloat(val);
+        return isNaN(num) ? '0.00' : num.toFixed(2);
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        var div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+    }
+
+    // ============ 初始化 ============
+
+    // 从 URL 读取初始筛选条件
+    (function init() {
+        var params = new URLSearchParams(window.location.search);
+        currentKeyword = params.get('keyword') || '';
+        currentCategory = params.get('category') || '';
+        loadProducts(0, currentKeyword, currentCategory);
+    })();
+</script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/header :: head}"></head>
+<body>
+<nav th:replace="~{layout/header :: navbar}"></nav>
+
+<div class="auth-page">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-5 col-lg-4">
+                <div class="card auth-card p-4">
+                    <div class="text-center mb-4">
+                        <i class="bi bi-shop text-primary" style="font-size: 3rem;"></i>
+                        <h4 class="mt-2">欢迎回来</h4>
+                        <p class="text-muted">登录你的小魏商城账号</p>
+                    </div>
+                    <form id="loginForm" onsubmit="doLogin(event)">
+                        <div class="mb-3">
+                            <label class="form-label">用户名</label>
+                            <input type="text" id="username" class="form-control" placeholder="请输入用户名" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">密码</label>
+                            <input type="password" id="password" class="form-control" placeholder="请输入密码" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 btn-lg mb-3">
+                            <i class="bi bi-box-arrow-in-right"></i> 登录
+                        </button>
+                        <div class="text-center mt-3">
+                            <p class="text-muted small mb-1">测试账号：<code>admin</code> / <code>123456</code></p>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{layout/footer :: footer}"></footer>
+
+<script>
+    async function doLogin(e) {
+        e.preventDefault();
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value;
+
+        try {
+            const result = await api.post('/api/v1/auth/login', { username, password });
+            setToken(result.data.token);
+            setUser({ username: username });
+            updateNavUI();
+            showToast('登录成功！欢迎回来 ✨');
+            setTimeout(() => window.location.href = '/', 800);
+        } catch (e) {
+            showToast(e.message, 'danger');
+        }
+    }
+</script>
+</body>
+</html>

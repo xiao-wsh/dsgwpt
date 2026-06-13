@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/header :: head}"></head>
+<body>
+<nav th:replace="~{layout/header :: navbar}"></nav>
+
+<div class="container mt-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a th:href="@{/}">首页</a></li>
+            <li class="breadcrumb-item"><a th:href="@{/(category=${product.category})}" th:text="${product.category}"></a></li>
+            <li class="breadcrumb-item active" th:text="${product.name}"></li>
+        </ol>
+    </nav>
+
+    <div class="row g-4">
+        <!-- Product Image -->
+        <div class="col-md-5">
+            <div class="product-detail-image d-flex align-items-center justify-content-center"
+                 style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                <i class="bi bi-box-seam"></i>
+            </div>
+        </div>
+
+        <!-- Product Info -->
+        <div class="col-md-7">
+            <div class="card border-0 rounded-4 shadow-sm p-4">
+
+                <!-- ====== 促销标签（子组件，父传值） ====== -->
+                <div class="mb-2">
+                    <th:block th:replace="~{components/promotion-tag :: promoTag(
+                        type=${promoType},
+                        discount=${promoDiscount},
+                        label=${promoLabel}
+                    )}"></th:block>
+                </div>
+
+                <h3 class="fw-bold" th:text="${product.name}"></h3>
+                <span class="category-badge" th:text="${product.category}"></span>
+
+                <!-- ====== 倒计时（子组件，父传值） ====== -->
+                <div class="my-3 p-3 bg-light rounded-3">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap">
+                        <span class="price" style="font-size:2rem;" th:text="${#numbers.formatDecimal(product.price, 0, 2)}"></span>
+                        <th:block th:replace="~{components/countdown-timer :: countdownTimer(
+                            endTime=${promoEndTime},
+                            label='距离结束'
+                        )}"></th:block>
+                    </div>
+                </div>
+
+                <p class="text-muted" th:text="${product.description}"></p>
+
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <span class="text-muted">库存:</span>
+                    <span class="fw-bold" th:text="${product.stock}"
+                          th:classappend="${product.stock > 10} ? 'text-success' : (${product.stock > 0} ? 'text-warning' : 'text-danger')"></span>
+                    <span th:if="${product.stock == 0}" class="text-danger">（缺货）</span>
+                </div>
+
+                <div class="d-flex align-items-center gap-3">
+                    <label class="text-muted">数量:</label>
+                    <div class="input-group" style="width:140px;">
+                        <button class="btn btn-outline-secondary" type="button" onclick="changeQty(-1)">-</button>
+                        <input type="number" id="quantity" class="form-control text-center" value="1" min="1"
+                               th:max="${product.stock}" onchange="validateQty()">
+                        <button class="btn btn-outline-secondary" type="button" onclick="changeQty(1)">+</button>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2 mt-4">
+                    <button class="btn btn-danger btn-lg px-4" onclick="buyNow()"
+                            th:disabled="${product.stock == 0}">
+                        <i class="bi bi-lightning"></i> 立即购买
+                    </button>
+                    <button class="btn btn-outline-primary btn-lg px-4" onclick="addToCart()"
+                            th:disabled="${product.stock == 0}">
+                        <i class="bi bi-cart-plus"></i> 加入购物车
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{layout/footer :: footer}"></footer>
+
+<!-- ====== 倒计时引擎（子组件独立 JS） ====== -->
+<script>
+    (function startCountdown() {
+        var container = document.querySelector('.countdown-timer');
+        if (!container) return;
+
+        var endStr = container.getAttribute('data-end');
+        if (!endStr) return;
+
+        var endTime = new Date(endStr).getTime();
+        var daysEl = document.getElementById('cd-days');
+        var hoursEl = document.getElementById('cd-hours');
+        var minutesEl = document.getElementById('cd-minutes');
+        var secondsEl = document.getElementById('cd-seconds');
+
+        function pad(n) { return n < 10 ? '0' + n : n; }
+
+        function tick() {
+            var now = Date.now();
+            var diff = endTime - now;
+
+            if (diff <= 0) {
+                if (daysEl) daysEl.textContent = '00';
+                if (hoursEl) hoursEl.textContent = '00';
+                if (minutesEl) minutesEl.textContent = '00';
+                if (secondsEl) secondsEl.textContent = '00';
+                if (container) container.style.opacity = '0.5';
+                return;
+            }
+
+            var days = Math.floor(diff / 86400000);
+            var hours = Math.floor((diff % 86400000) / 3600000);
+            var mins = Math.floor((diff % 3600000) / 60000);
+            var secs = Math.floor((diff % 60000) / 1000);
+
+            if (daysEl) daysEl.textContent = pad(days);
+            if (hoursEl) hoursEl.textContent = pad(hours);
+            if (minutesEl) minutesEl.textContent = pad(mins);
+            if (secondsEl) secondsEl.textContent = pad(secs);
+        }
+
+        tick();
+        setInterval(tick, 1000);
+    })();
+</script>
+
+<script th:inline="javascript">
+    const productId = /*[[${product.id}]]*/ 0;
+    const maxStock = /*[[${product.stock}]]*/ 1;
+
+    function changeQty(delta) {
+        const inp = document.getElementById('quantity');
+        let val = parseInt(inp.value) + delta;
+        if (val < 1) val = 1;
+        if (val > maxStock) val = maxStock;
+        inp.value = val;
+    }
+
+    function validateQty() {
+        const inp = document.getElementById('quantity');
+        let val = parseInt(inp.value);
+        if (isNaN(val) || val < 1) val = 1;
+        if (val > maxStock) val = maxStock;
+        inp.value = val;
+    }
+
+    function getQty() {
+        return parseInt(document.getElementById('quantity').value);
+    }
+
+    // ============ 初始化 Pinia 购物车（显示导航栏徽标） ============
+    (function initCartBadge() {
+        if (!isLoggedIn()) return;
+        if (typeof Pinia === 'undefined' || typeof Vue === 'undefined') {
+            console.warn('Pinia/Vue CDN 未加载，购物车徽标不可用');
+            return;
+        }
+        var pinia = Pinia.createPinia();
+        window.cartStore.initPinia(pinia);
+        var store = window.cartStore.getCartStore();
+        store.fetchCart().then(function () {
+            updateCartBadge(store.totalCount);
+        });
+    })();
+
+    /** 更新导航栏购物车徽标 */
+    function updateCartBadge(count) {
+        var link = document.querySelector('a[href="/cart"]');
+        if (!link) return;
+        var old = link.querySelector('.cart-badge');
+        if (old) old.remove();
+        if (count > 0) {
+            var badge = document.createElement('span');
+            badge.className = 'badge bg-danger ms-1 rounded-pill cart-badge';
+            badge.textContent = count;
+            link.appendChild(badge);
+        }
+    }
+
+    /** 使用 Pinia Store 添加到购物车，CDN 不可用时回退到直接 API 调用 */
+    async function addToCart() {
+        if (!isLoggedIn()) { window.location.href = '/login'; return; }
+        try {
+            if (typeof Pinia !== 'undefined' && window.cartStore) {
+                await window.cartStore.getCartStore().addToCart(productId, getQty());
+                var store = window.cartStore.getCartStore();
+                updateCartBadge(store.totalCount);
+            } else {
+                // Pinia 不可用时直接调用 API 降级
+                await api.post('/api/v1/cart', { productId: productId, quantity: getQty() });
+            }
+            showToast('已添加到购物车 🛒');
+        } catch (e) {
+            showToast(e.message || '添加失败', 'danger');
+        }
+    }
+
+    /** 立即购买 → 下单成功后跳转 order-success */
+    async function buyNow() {
+        if (!isLoggedIn()) { window.location.href = '/login'; return; }
+        const receiverName = prompt('请输入收货人姓名：');
+        if (!receiverName) return;
+        const receiverPhone = prompt('请输入收货人电话：');
+        if (!receiverPhone) return;
+        const receiverAddress = prompt('请输入收货地址：');
+        if (!receiverAddress) return;
+
+        try {
+            const result = await api.post('/api/v1/orders/direct/' + productId + '?quantity=' + getQty(), {
+                items: [],
+                receiverName: receiverName,
+                receiverPhone: receiverPhone,
+                receiverAddress: receiverAddress
+            });
+            showToast('下单成功！订单号: ' + result.data.orderNo);
+            setTimeout(function () {
+                window.location.href = '/order-success?orderNo='
+                    + encodeURIComponent(result.data.orderNo);
+            }, 1500);
+        } catch (e) {
+            showToast(e.message, 'danger');
+        }
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,183 @@
+/* 小魏商城 自定义样式 */
+
+:root {
+    --primary: #0d6efd;
+    --danger: #dc3545;
+    --success: #198754;
+}
+
+body {
+    background-color: #f5f5f5;
+    font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "WenQuanYi Micro Hei", "Noto Sans SC", sans-serif;
+}
+
+/* 商品卡片 */
+.product-card {
+    border: none;
+    border-radius: 12px;
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+    background: #fff;
+    height: 100%;
+}
+.product-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+}
+.product-card .card-img-top {
+    height: 200px;
+    object-fit: cover;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 3rem;
+}
+.product-card .price {
+    color: var(--danger);
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+.product-card .price::before {
+    content: '¥';
+    font-size: 0.85rem;
+}
+
+/* 商品详情 */
+.product-detail-image {
+    width: 100%;
+    height: 350px;
+    object-fit: cover;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 6rem;
+}
+
+/* 购物车 */
+.cart-item-image {
+    width: 80px;
+    height: 80px;
+    object-fit: cover;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 2rem;
+}
+
+/* 订单状态徽章 */
+.badge-status-PENDING { background-color: #ffc107; color: #000; }
+.badge-status-PAID { background-color: #0d6efd; }
+.badge-status-SHIPPED { background-color: #6f42c1; }
+.badge-status-COMPLETED { background-color: #198754; }
+.badge-status-CANCELLED { background-color: #6c757d; }
+
+/* 登录/注册页 */
+.auth-page {
+    min-height: 80vh;
+    display: flex;
+    align-items: center;
+}
+.auth-card {
+    border: none;
+    border-radius: 16px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+}
+
+/* 首页 banner */
+.hero-section {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 16px;
+    padding: 3rem 2rem;
+    margin-bottom: 2rem;
+}
+
+/* 分类标签 */
+.category-badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    background: #e9ecef;
+    color: #495057;
+}
+
+/* ====== 促销标签组件 ====== */
+.promo-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 12px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #fff;
+}
+.promo-秒杀 {
+    background: linear-gradient(135deg, #e74c3c, #c0392b);
+    animation: promoPulse 1.5s ease-in-out infinite;
+}
+.promo-限时特价 {
+    background: linear-gradient(135deg, #e74c3c, #e67e22);
+}
+.promo-满减 {
+    background: linear-gradient(135deg, #f39c12, #e67e22);
+}
+.promo-新人 {
+    background: linear-gradient(135deg, #2ecc71, #27ae60);
+}
+@keyframes promoPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.4); }
+    50%      { box-shadow: 0 0 0 6px rgba(231, 76, 60, 0); }
+}
+
+/* ====== 倒计时组件 ====== */
+.countdown-timer {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 0.9rem;
+}
+.countdown-label {
+    color: #6c757d;
+    margin-right: 6px;
+    font-size: 0.85rem;
+}
+.countdown-digit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    height: 28px;
+    background: #212529;
+    color: #ffc107;
+    border-radius: 4px;
+    font-weight: 700;
+    font-family: 'Courier New', monospace;
+    font-size: 0.95rem;
+    padding: 0 4px;
+}
+.countdown-sep {
+    color: #6c757d;
+    font-size: 0.85rem;
+    padding: 0 1px;
+}
+
+/* 空状态 */
+.empty-state {
+    text-align: center;
+    padding: 4rem 1rem;
+    color: #adb5bd;
+}
+.empty-state i {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+}
